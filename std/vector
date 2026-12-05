@@ -258,6 +258,14 @@ PUBLIC:
 		##Content := size;
 	}
 
+	truncate(size: U4) VOID --
+	{
+		ASSERT(size <= ##Content);
+		FOR(Content[FROM size])
+			IT.~;
+		##Content := size;
+	}
+
 	(//
 		Reserve space for at least one more entry than is currently held.
 		Increases ##Content. Leaves an uninitialised hole at the requested
