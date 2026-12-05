@@ -69,7 +69,7 @@
 		U4 0x276e60b6, U4 0xa16e9030, U4 0x7f2029c8, U4 0x14a95305,
 		U4 0xd86e135e, U4 0x1c6e97dc, U4 0x9633aceb, U4 0x12c40ff9);
 
-	// We are using 32-bit words everywhere here, because bignum arithmetic without inline assembly is really hard to do properly and efficiently when using 64-bit words. We do in some places need LONGMUL and LONGDIV, regardless, though.
+	// We are using 32-bit words everywhere here, because bignum arithmetic without inline assembly is really hard to do properly and efficiently when using 64-bit words. We do in some places need LONGDIV, regardless, though.
 
 	[#Words] BigInt {
 		Digits: U4[Words];
