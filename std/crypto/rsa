@@ -36,8 +36,8 @@ INCLUDE "bigint"
 		FOR[find_n](i ::= 0;; i++)
 		{
 			Bits ::= Words*32;
-			p ::= [#Words*32/2]generate_prime(rng, Bits/2);
-			q ::= [#Words*32/2]generate_prime(rng, Bits/2);
+			p ::= [#Words*32/2]generate_prime(rng, Bits/2, TRUE, 128);
+			q ::= [#Words*32/2]generate_prime(rng, Bits/2, TRUE, 128);
 
 			p.long_mul_into(q, &pub->N);
 			pub->Accel := pub->N.accel_mod();

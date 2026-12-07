@@ -126,7 +126,7 @@ INCLUDE 'std/io/format'
 			seed: U1#[?](U1 1, U1 2, U1 3, U1 8, U1 3);// U1 CPU_COUNTER, RANDOM U1);
 		
 
-			prime: {[#3840]BitInt, U4, U8};
+			prime: {[#3840]BitInt, U4};
 			now ::= NOW;
 			IF#(0)
 			{
@@ -153,11 +153,11 @@ INCLUDE 'std/io/format'
 				rng: sha3::State ();
 				rng.update(seed);
 				rng.shake_start();
-				prime := [#3840]generate_prime_timed(rng, 0);
+				prime := [#3840]generate_prime_derivable(rng, 0, TRUE, 128);
 			}
 			end ::= NOW;
 
-			os::term::Print_v("\nFound ", std::io::format::dec(prime.(0).last1pos()+1), "-bit prime (attempt #", std::io::format::dec(prime.(1)), ", ", std::io::format::dec((end-now) / MEGA), "ms, ", std::io::format::dec(prime.(2)/MEGA), "ms): ");
+			os::term::Print_v("\nFound ", std::io::format::dec(prime.(0).last1pos()+1), "-bit prime (attempt #", std::io::format::dec(prime.(1)), ", ", std::io::format::dec((end-now) / MEGA), "ms): ");
 			FOR(prime.(0).Digits; --) os::term::Print_v(std::io::format::hex_x(IT, 8, FALSE));
 			os::term::PrintLine_v();
 		}

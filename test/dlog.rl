@@ -173,7 +173,7 @@ p: 55758661796822623257463844839638556034057715746342267028121417584650185997802
 	rng.update(bytes);
 	rng.shake_start();
 
-	gen ::= dlog::[#3*128]generate_strong_prime(rng);
+	gen ::= dlog::[#3*128]generate_strong_prime(rng, 128);
 	ASSERT(gen.verify());
 }
 
@@ -181,7 +181,7 @@ p: 55758661796822623257463844839638556034057715746342267028121417584650185997802
 	rng: sha3::State;
 	rng.shake_start();
 
-	gen ::= dlog::[#256]generate_strong_prime(rng);
+	gen ::= dlog::[#256]generate_strong_prime(rng, 128);
 
 	p ::= gen.P;
 

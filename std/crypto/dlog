@@ -47,9 +47,9 @@ INCLUDE "rsa"
 		}
 	}
 
-	[#Bits] generate_strong_prime(rng: sha3::State &) [#(Bits+31)/32]StrongPrimeGen
-		:= [#(Bits+31)/32]generate_strong_prime_w(rng);
-	[#Words] generate_strong_prime_w(rng: sha3::State &) [#Words]StrongPrimeGen
+	[#Bits] generate_strong_prime(rng: sha3::State &, test_steps: U4) [#(Bits+31)/32]StrongPrimeGen
+		:= [#(Bits+31)/32]generate_strong_prime_w(rng, test_steps);
+	[#Words] generate_strong_prime_w(rng: sha3::State &, test_steps: U4) [#Words]StrongPrimeGen
 	{
 		STATIC ASSERT(Words & 1 == 0);
 		(/ This follows "Strong primes are easy to find" by John Gordon, Cybermation Ltd., 1985.
@@ -106,10 +106,13 @@ INCLUDE "rsa"
 
 		// 1. generate s
 		s: [#Words/2]BigInt; sd: U4;
-		(s, sd) := [#Bits/2]generate_prime_derivable(rng, s_bits);
+		s := [#Bits/2]generate_prime_candidate(rng, s_bits);
 		// 2. generate t
 		t: [#Words/2]BigInt; td: U4;
-		(t, td) := [#Bits/2]generate_prime_derivable(rng, t_bits);
+		t := [#Bits/2]generate_prime_candidate(rng, t_bits);
+
+		(t, td) := [#Words/2]find_first_prime_after(t, &rng, test_steps, 2);
+		(s, sd) := [#Words/2]find_first_prime_after(s, &rng, test_steps, 2);
 
 		L0: U4;
 		L: U4 := 0;
@@ -185,23 +188,10 @@ INCLUDE "rsa"
 			two_rs ::= rs; two_rs += rs;
 
 			p_buffer_bits := p_bits - (two_rs.last1pos()+1);
-			ASSERT(!p0.add_short_mul(two_rs, K0 := 1<<p_buffer_bits)); // Make sure we do not overflow here.
+			overflow ::= p0.add_short_mul(two_rs, K0 := 1<<p_buffer_bits);
+			ASSERT(!overflow);
 
-			p := p0;
-
-			p_mod1155: U4 := p.mod32_fast(1155, accel_1155);
-			two_rs_mod1155: U4 := two_rs.mod32_fast(1155, accel_1155);
-
-			FOR[find_p](; ; K++)
-			{
-				p_mod1155 -= (p_mod1155 >= 1155) ?? 1155 : 0;
-
-				IF(primebits1155.bit(p_mod1155))
-					IF(rabin_miller_prime_test(p, NULL, 2, 128))
-						BREAK [find_p];
-
-				p += two_rs; p_mod1155 += two_rs_mod1155;
-			}
+			(p, K) := find_first_prime_after(p0, &rng, test_steps, two_rs);
 		}
 		ASSERT(p.last1pos()+1 >= p_bits);
 

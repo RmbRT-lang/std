@@ -616,11 +616,27 @@
 		= TRUE;
 	}
 
-	[#Bits] generate_prime(rng: sha3::State &, length: U4) [#Bits]BitInt --
-		:= [#Bits]generate_prime_timed(rng, length).(0);
-	[#Bits] generate_prime_derivable(rng: sha3::State &, length: U4) {[#Bits]BitInt, U4} --
-		{ gen ::= [#Bits]generate_prime_timed(rng, length); = (gen.(0), gen.(1)); }
-	[#Bits] generate_prime_timed(rng: sha3::State &, length: U4) {[#Bits]BitInt, U4, U8}
+	[#Bits] generate_prime(
+		rng: sha3::State &,
+		length: U4,
+		random_test: BOOL,
+		test_steps: U4
+	) [#Bits]BitInt --
+		:= [#Bits]generate_prime_derivable(rng, length, random_test, test_steps).(0);
+
+	[#Bits] generate_prime_derivable(
+		rng: sha3::State &,
+		length: U4,
+		random_test: BOOL,
+		test_steps: U4) {[#Bits]BitInt, U4}
+	{
+		start ::= [#Bits]generate_prime_candidate(rng, length);
+		result ::= [#(Bits+31)/32]find_first_prime_after(start, random_test ?? &rng : NULL, test_steps, 2);
+		ASSERT(result.(0).last1pos()+1 == length);
+		= result;
+	}
+
+	[#Bits] generate_prime_candidate(rng: sha3::State &, length: U4) [#Bits]BitInt
 	{
 		IF(!length) length := Bits;
 		ASSERT(length > 1 && length <= Bits);
@@ -631,10 +647,23 @@
 		candidate.truncate_to_bits(length-(1 + (length <= 32)));
 		candidate.set_bit(length-1);
 
-		accel_1155 # ::= [#1]BigInt(1155).[#Bits]accel_mod_for_bits();
+		= candidate;
+	}
+
+	[#Words] find_first_prime_after(
+		start: [#Words]BigInt #&,
+		primality_test_rng: sha3::State *,
+		test_steps: U4,
+		stride: [#Words]BigInt #&) {[#Words]BigInt, U4}
+	{
+		candidate ::= start;
+
+		accel_1155 # ::= [#1]BigInt(1155).[#Words]accel_mod_for_words();
 		mod1155: U4 := candidate.mod32_fast(1155, accel_1155);
+		stride_mod_1155: U4 := stride.mod32_fast(1155, accel_1155);
 
 		primebits1155: ? #& := *<[# ##primes_1155]BigInt# *>(&primes_1155);
+
 
 		prime_test_time: U8;
 		i ::= 0;
@@ -645,21 +674,16 @@
 
 			IF(primebits1155.bit(mod1155))
 			{
-				start ::= NOW;
-				IF(rabin_miller_prime_test(candidate, NULL, 2, 128))
-				{
-					prime_test_time := NOW - start;
+				IF(rabin_miller_prime_test(candidate, primality_test_rng, 2, test_steps))
 					BREAK;
-				}
 			}
 
 			IF!((i+1) & 255) os::term::PrintLine_v("Still searching... (#", std::io::format::dec(i+1),")");
-			candidate += 2;
-			mod1155 += 2;
-			ASSERT(candidate.last1pos()+1 == length);
+			candidate += stride;
+			mod1155 += stride_mod_1155;
 		}
 
-		= (candidate, i, prime_test_time);
+		= (candidate, i);
 	}
 
 	// S:D... representation, where S is 0 or -1.
