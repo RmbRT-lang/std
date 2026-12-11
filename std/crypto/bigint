@@ -301,13 +301,37 @@
 			ASSERT(msw_mod > U8 1<<32);
 
 			// estimate ratio, with error >=0, <1, erring on the side of being too low. We can never be off by more than 1. We do one final correction later.
-			q_r ::= LONGDIV(msw_this_hi, msw_this_lo, msw_mod);
-			// ($q,$r) ::= hi:lo /% mod
-			q_r.(0) -= (q_r.(1) < q_r.(0)); // make sure we never overshoot.
+			q: U8 (NOINIT); r: U8 (NOINIT); // ($q:$r) ::= hi:lo /% mod
+			(q:r) := LONGDIV(msw_this_hi:msw_this_lo, msw_mod);
+			(/ Lossy / approximate division. Q' would be the perfect result.
+				Q' = C:D.E / M.L
+				Q  = C:D.0 / M.0
+
+				Q' = q' + r' / M.L
+				Q  = q  + r  / M.0
+
+				P' = q' * M.L + r' = C:D.E
+				P  = q  * M.L + r
+
+			Extremes for the error:
+				E=0,      L=0.999…: P > P'
+					(C:D - C:D/M.0 * M.L
+					= C:D - C:D*(M.L/M.0)
+					= C:D * (1-(M.L/M.0)),
+					err = C:D * (1 - M.L/M.0 = L/M)
+					= -C:D * (L/M) -- L/M < 1/M,
+					err < C:D/M = q)
+				E=0.999…, L=0:      P < P'
+					(C:D.E - C:D.0/M.0 * M.0
+					= C:D.E - C:D.0,
+					err =  E)
+
+			Which means that we might undershoot by E, which is less than 1, if q is 1 too small. Or we might overshoot by q, if q is 1 too large, which is greater than 1. If the r >= q, then overshooting by q is not a problem, as we overshoot less than r. Otherwise, we reduce q by 1, so that we cannot overshoot. Which means, we are now left with a q that is potentially 1 too small. Which is why we do one final check for whether we were 1 too small. /)
+			q -= (r < q); // make sure we never overshoot.
 
 			mod32: THIS (NOINIT); modulo.shl_1_digit_into(&mod32);
-			THIS.sub_short_mul(mod32, q_r.(0) >> 32); // remove the upper half of carry.
-			THIS.sub_short_mul(modulo, U4 q_r.(0)); // remove the lower half of carry.
+			THIS.sub_short_mul(mod32, q >> 32); // remove the upper half of carry.
+			THIS.sub_short_mul(modulo, U4 q); // remove the lower half of carry.
 			THIS.sub_short_mul(modulo, THIS>=modulo); // If we were off by 1.
 		}
 

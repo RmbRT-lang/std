@@ -65,7 +65,7 @@ INCLUDE "rsa"
 		Procedure:
 			1. generate half-length prime s.
 			2. generate almost half-length prime t.
-			3. find half-length prime r: half-length multiple of t.
+			3. find half-length prime r: half-length multiple of t (+1).
 			4. find full-length prime p: linear combination of s, r.
 				4.1. calculate p0 = (s^(r-1) - r^(s-1)) % rs  (Theorem 1 in the paper)
 				4.2. if p0 is even, p0 += rs
